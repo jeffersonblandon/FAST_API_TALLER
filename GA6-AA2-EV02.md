@@ -1,62 +1,67 @@
-# GA6-AA2-EV02
-## Diseño del modelo de datos y contrato de la API
+# GA6-AA2-EV02 – Diseño del Modelo de Datos y Contrato de la API
+
+**Programa de Formación:** Análisis y Desarrollo de Software (ADSO)  
+**Código del Programa:** 228118  
+**Fase del Proyecto:** Ejecución  
+**Actividad de Aprendizaje:** GA6-AA2-EV02 – Diseño del modelo de datos y del contrato de la API  
+**Aprendiz:** Jefferson Steven Blandón Gómez  
+**Centro de Formación:** Centro de Tecnología de la Manufactura Avanzada (SENA CTMA)  
 
 ### Proyecto
-
-**API REST para la gestión de clientes y reparaciones de un taller de reparación de celulares.**
-
----
-
-# 1. Diccionario de datos
-
-## 1.1 Tabla: clientes
-
-| Campo | Tipo SQLite | Restricciones | Descripción |
-|---|---|---|---|
-| id | INTEGER | PRIMARY KEY AUTOINCREMENT | Identificador único del cliente |
-| nombre | TEXT | NOT NULL | Nombre completo del cliente |
-| telefono | TEXT | NOT NULL | Número de contacto del cliente |
-| cedula | TEXT | NOT NULL, UNIQUE | Número de identificación del cliente |
-| correo | TEXT | NULL | Correo electrónico del cliente |
-
-## 1.2 Tabla: reparaciones
-
-| Campo | Tipo SQLite | Restricciones | Descripción |
-|---|---|---|---|
-| id | INTEGER | PRIMARY KEY AUTOINCREMENT | Identificador único de la reparación |
-| cliente_id | INTEGER | NOT NULL, FOREIGN KEY | Identificador del cliente asociado a la reparación |
-| dispositivo | TEXT | NOT NULL | Tipo de dispositivo recibido |
-| marca | TEXT | NOT NULL | Marca del dispositivo |
-| modelo | TEXT | NOT NULL | Modelo del dispositivo |
-| problema_reportado | TEXT | NOT NULL | Problema indicado por el cliente |
-| diagnostico | TEXT | NULL | Diagnóstico realizado por el técnico |
-| estado | TEXT | NOT NULL | Estado actual de la reparación |
-| costo | REAL | NOT NULL | Costo de la reparación |
-| fecha_ingreso | TEXT | NOT NULL | Fecha de ingreso del dispositivo |
-| fecha_entrega | TEXT | NULL | Fecha de entrega del dispositivo |
-
-## 1.3 Tabla: usuarios
-
-| Campo | Tipo SQLite | Restricciones | Descripción |
-|---|---|---|---|
-| id | INTEGER | PRIMARY KEY AUTOINCREMENT | Identificador único del usuario |
-| nombre | TEXT | NOT NULL | Nombre completo del usuario |
-| correo | TEXT | NOT NULL, UNIQUE | Correo utilizado para iniciar sesión |
-| password_hash | TEXT | NOT NULL | Contraseña almacenada mediante un hash seguro |
-| rol | TEXT | NOT NULL | Rol que determina los permisos del usuario |
+**API REST para la gestión de clientes y reparaciones de un taller de reparación de celulares y dispositivos móviles.**
 
 ---
 
-# 2. Modelo Entidad-Relación
+# 1. Diccionario de Datos
 
-La relación principal del sistema se establece entre las tablas `clientes` y `reparaciones`.
+## 1.1 Tabla: `clientes`
+Almacena la información de los propietarios de los dispositivos que ingresan al taller.
 
-Un cliente puede tener una o varias reparaciones registradas, mientras que cada reparación pertenece a un único cliente.
+| Campo | Tipo SQLite | Restricciones | Descripción |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | Identificador único del cliente |
+| `nombre` | TEXT | NOT NULL | Nombre completo del cliente |
+| `telefono` | TEXT | NOT NULL | Número de teléfono / contacto del cliente |
+| `cedula` | TEXT | NOT NULL, UNIQUE | Documento de identidad único del cliente |
+| `correo` | TEXT | NULL | Correo electrónico de contacto |
+
+## 1.2 Tabla: `reparaciones`
+Almacena las órdenes de servicio técnico y estado de cada dispositivo ingresado.
+
+| Campo | Tipo SQLite | Restricciones | Descripción |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | Identificador único de la reparación |
+| `cliente_id` | INTEGER | NOT NULL, FOREIGN KEY (clientes.id) | Identificador del cliente propietario |
+| `dispositivo` | TEXT | NOT NULL | Tipo de equipo (Ej: Celular, Tablet) |
+| `marca` | TEXT | NOT NULL | Marca del dispositivo (Ej: Samsung, Apple, Xiaomi) |
+| `modelo` | TEXT | NOT NULL | Modelo específico (Ej: Galaxy S21, iPhone 13) |
+| `problema_reportado` | TEXT | NOT NULL | Falla o motivo de ingreso descrito por el cliente |
+| `diagnostico` | TEXT | NULL | Concepto técnico emitido por el especialista |
+| `estado` | TEXT | NOT NULL | Estado actual de la orden de servicio |
+| `costo` | REAL | NOT NULL | Valor pactado o final del servicio técnico |
+| `fecha_ingreso` | TEXT | NOT NULL | Fecha y hora de recepción (formato ISO/texto) |
+| `fecha_entrega` | TEXT | NULL | Fecha de entrega al cliente (si aplica) |
+
+## 1.3 Tabla: `usuarios`
+Almacena los usuarios del sistema para control de acceso, roles y seguridad.
+
+| Campo | Tipo SQLite | Restricciones | Descripción |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | Identificador único del usuario |
+| `nombre` | TEXT | NOT NULL | Nombre completo del técnico o administrador |
+| `correo` | TEXT | NOT NULL, UNIQUE | Correo electrónico utilizado como login |
+| `password_hash` | TEXT | NOT NULL | Contraseña encriptada mediante algoritmo bcrypt |
+| `rol` | TEXT | NOT NULL | Rol en el sistema (`admin` o `tecnico`) |
+
+---
+
+# 2. Modelo Entidad-Relación (MER)
+
+La relación cardinal entre `clientes` y `reparaciones` es de **uno a muchos (1:N)**: un cliente puede tener múltiples reparaciones registradas a lo largo del tiempo, pero cada orden de reparación pertenece a un único cliente existente.
 
 ```mermaid
 erDiagram
-
-    CLIENTES ||--o{ REPARACIONES : tiene
+    CLIENTES ||--o{ REPARACIONES : "tiene registradas"
 
     CLIENTES {
         INTEGER id PK
@@ -87,145 +92,139 @@ erDiagram
         TEXT password_hash
         TEXT rol
     }
-        USUARIOS {
-        INTEGER id PK
-        TEXT nombre
-        TEXT correo UK
-        TEXT password_hash
-        TEXT rol
-    }
-   
+```
 
+---
 
 # 3. Contrato de la API
 
-El contrato de la API define los métodos HTTP, rutas, permisos, información enviada y posibles respuestas de cada endpoint.
+## 3.1 Endpoints de Clientes (`/clientes`)
 
-## 3.1 Endpoints de clientes
-
-| Método HTTP | Ruta | Descripción | Permiso | Cuerpo de la petición | Respuestas |
+| Método HTTP | Ruta | Descripción | Permiso | Cuerpo de la Petición | Códigos de Respuesta |
 |---|---|---|---|---|---|
-| GET | `/clientes` | Listar todos los clientes | Público | No requiere | 200 |
-| GET | `/clientes/{id}` | Obtener un cliente por su ID | Público | No requiere | 200, 404 |
-| POST | `/clientes` | Registrar un nuevo cliente | Autenticado | nombre, telefono, cedula, correo | 201, 400, 401 |
-| PUT | `/clientes/{id}` | Actualizar un cliente | Autenticado | nombre, telefono, cedula, correo | 200, 400, 401, 404 |
-| DELETE | `/clientes/{id}` | Eliminar un cliente | Administrador | No requiere | 200, 401, 403, 404 |
+| **GET** | `/clientes` | Listar todos los clientes registrados | Público | Ninguno | `200` (Éxito) |
+| **GET** | `/clientes/{id}` | Obtener el detalle de un cliente por ID | Público | Ninguno | `200` (Éxito), `404` (No encontrado) |
+| **POST** | `/clientes` | Registrar un nuevo cliente | Autenticado | `nombre`, `telefono`, `cedula`, `correo` | `201` (Creado), `400` (Cédula duplicada), `401` (No autenticado), `422` (Error validación) |
+| **PUT** | `/clientes/{id}` | Actualizar información de un cliente | Autenticado | `nombre`, `telefono`, `cedula`, `correo` | `200` (Éxito), `400` (Cédula duplicada), `401` (No autenticado), `404` (No encontrado), `422` (Error validación) |
+| **DELETE** | `/clientes/{id}` | Eliminar un cliente del sistema | **Solo Administrador** | Ninguno | `200` (Éxito), `400` (Tiene reparaciones asociadas), `401` (No autenticado), `403` (No autorizado - Requiere rol admin), `404` (No encontrado) |
+| **GET** | `/clientes/{id}/reparaciones` | Obtener cliente con la lista anidada de sus reparaciones (Consulta JOIN) | Público | Ninguno | `200` (Éxito con arreglo anidado), `404` (Cliente no encontrado) |
 
-## 3.2 Endpoints de reparaciones
+## 3.2 Endpoints de Reparaciones (`/reparaciones`)
 
-| Método HTTP | Ruta | Descripción | Permiso | Cuerpo de la petición | Respuestas |
+| Método HTTP | Ruta | Descripción | Permiso | Cuerpo de la Petición | Códigos de Respuesta |
 |---|---|---|---|---|---|
-| GET | `/reparaciones` | Listar todas las reparaciones | Público | No requiere | 200 |
-| GET | `/reparaciones/{id}` | Obtener una reparación por su ID | Público | No requiere | 200, 404 |
-| POST | `/reparaciones` | Registrar una nueva reparación | Autenticado | cliente_id, dispositivo, marca, modelo, problema_reportado, diagnostico, estado, costo, fecha_ingreso, fecha_entrega | 201, 400, 401 |
-| PUT | `/reparaciones/{id}` | Actualizar una reparación | Autenticado | dispositivo, marca, modelo, problema_reportado, diagnostico, estado, costo, fecha_entrega | 200, 400, 401, 404 |
-| DELETE | `/reparaciones/{id}` | Eliminar una reparación | Autenticado | No requiere | 200, 401, 404 |
+| **GET** | `/reparaciones` | Listar todas las reparaciones | Público | Ninguno | `200` (Éxito) |
+| **GET** | `/reparaciones/{id}` | Obtener una orden de reparación por ID | Público | Ninguno | `200` (Éxito), `404` (No encontrado) |
+| **POST** | `/reparaciones` | Crear una nueva orden de servicio técnico | Autenticado | `cliente_id`, `dispositivo`, `marca`, `modelo`, `problema_reportado`, `diagnostico`, `estado`, `costo`, `fecha_ingreso`, `fecha_entrega` | `201` (Creado), `400` (Cliente no existe / Estado no válido), `401` (No autenticado), `422` (Error validación) |
+| **PUT** | `/reparaciones/{id}` | Actualizar diagnóstico, estado, costo o datos de reparación | Autenticado | `dispositivo`, `marca`, `modelo`, `problema_reportado`, `diagnostico`, `estado`, `costo`, `fecha_entrega` | `200` (Éxito), `400` (Estado no válido), `401` (No autenticado), `404` (No encontrado), `422` (Error validación) |
+| **DELETE** | `/reparaciones/{id}` | Eliminar una orden de reparación | Autenticado | Ninguno | `200` (Éxito), `401` (No autenticado), `404` (No encontrado) |
 
-## 3.3 Endpoint relacionado mediante JOIN
+## 3.3 Endpoints de Autenticación y Usuarios (`/usuarios`)
 
-| Método HTTP | Ruta | Descripción | Permiso | Cuerpo de la petición | Respuestas |
+| Método HTTP | Ruta | Descripción | Permiso | Cuerpo de la Petición | Códigos de Respuesta |
 |---|---|---|---|---|---|
-| GET | `/clientes/{id}/reparaciones` | Obtener un cliente junto con todas sus reparaciones asociadas mediante una consulta JOIN | Público | No requiere | 200, 404 |
+| **POST** | `/usuarios/registro` | Registrar un nuevo técnico o usuario | Público | `nombre`, `correo`, `password`, `rol` | `201` (Creado), `400` (Correo ya registrado), `422` (Error validación) |
+| **POST** | `/usuarios/login` | Iniciar sesión y obtener token de acceso JWT | Público | `correo` (o `username`), `password` | `200` (Token generado), `400` / `401` (Credenciales inválidas), `422` (Error validación) |
+| **GET** | `/usuarios/yo` | Consultar perfil del usuario autenticado | Autenticado | Ninguno | `200` (Perfil del usuario), `401` (Token ausente o inválido) |
+| **GET** | `/usuarios` | Listar todos los usuarios del sistema | **Solo Administrador** | Ninguno | `200` (Listado de usuarios), `401` (No autenticado), `403` (Requiere rol admin) |
 
-## 3.4 Endpoints de autenticación
+---
 
-| Método HTTP | Ruta | Descripción | Permiso | Cuerpo de la petición | Respuestas |
-|---|---|---|---|---|---|
-| POST | `/usuarios/registro` | Registrar un nuevo usuario | Público | nombre, correo, password, rol | 201, 400 |
-| POST | `/usuarios/login` | Autenticar un usuario y generar un token JWT | Público | correo, password | 200, 400, 401 |
+# 4. Reglas de Integridad y Lógica de Negocio
 
+1. **Integridad Referencial de Entrada:** No se puede crear una reparación asociada a un `cliente_id` inexistente en la tabla `clientes`. La API verifica la existencia previa del cliente y retorna `400 Bad Request`.
+2. **Integridad Referencial de Salida:** No se puede eliminar un cliente que tenga una o más reparaciones asociadas. Si se intenta, la API intercepta la restricción y retorna `400 Bad Request` indicando que existen registros dependientes.
+3. **Unicidad de Documento de Identidad:** La cédula del cliente debe ser única en el sistema. Intentar registrar o actualizar con una cédula existente retorna `400 Bad Request`.
+4. **Unicidad de Correo de Usuario:** El correo electrónico del usuario es su identificador de inicio de sesión y debe ser único.
+5. **Costo No Negativo:** El costo de cualquier reparación debe ser un número real mayor o igual a cero (`costo >= 0.0`).
+6. **Estados Controlados:** El campo `estado` de una reparación solo acepta los siguientes valores de dominio:
+   - `Recibido`
+   - `En diagnóstico`
+   - `En reparación`
+   - `Listo para entregar`
+   - `Entregado`
+7. **Criptografía Segura de Contraseñas:** Las contraseñas se almacenan únicamente como hashes criptográficos generados mediante `bcrypt` con sal. Jamás se guardan ni devuelven en texto plano.
+8. **Control de Acceso Basado en Roles (RBAC):** Las operaciones de consulta son públicas; las operaciones de registro y edición requieren token JWT válido; las operaciones críticas (como eliminar clientes o ver todos los usuarios) están reservadas al rol `admin`.
 
-# 4. Reglas de integridad del sistema
-
-El sistema deberá aplicar las siguientes reglas:
-
-1. No se puede crear una reparación asociada a un cliente que no exista.
-
-2. No se puede eliminar un cliente que tenga reparaciones asociadas.
-
-3. La cédula de un cliente debe ser única y no puede repetirse.
-
-4. El correo electrónico de un usuario debe ser único y no puede repetirse.
-
-5. El costo de una reparación no puede ser negativo.
-
-6. Una reparación debe estar asociada obligatoriamente a un cliente existente mediante la llave foránea `cliente_id`.
-
-7. El estado de una reparación debe corresponder a uno de los estados permitidos por el sistema.
-
-8. Las contraseñas de los usuarios no deben almacenarse en texto plano. Deben almacenarse mediante un hash seguro.
-
-9. Las operaciones de modificación y eliminación deben requerir autenticación.
-
-10. La eliminación de clientes estará restringida al rol administrador.
-
+---
 
 # 5. Modelos Pydantic
 
-Los modelos Pydantic definirán la estructura y las validaciones de los datos que ingresan y salen de la API.
+## 5.1 Esquemas de Cliente
 
-## 5.1 Cliente
+```python
+class ClienteBase(BaseModel):
+    nombre: str = Field(..., min_length=2, max_length=100)
+    telefono: str = Field(..., min_length=7, max_length=20)
+    cedula: str = Field(..., min_length=5, max_length=20)
+    correo: Optional[EmailStr] = None
 
-### ClienteCreate
+class ClienteCreate(ClienteBase):
+    pass
 
-Modelo utilizado para registrar un nuevo cliente.
+class ClienteUpdate(ClienteBase):
+    pass
 
-| Campo | Tipo | Obligatorio | Validación |
-|---|---|---|---|
-| `nombre` | str | Sí | No puede estar vacío |
-| `telefono` | str | Sí | Debe contener información de contacto |
-| `cedula` | str | Sí | Obligatoria y única |
-| `correo` | str | No | Debe tener formato de correo válido si se proporciona |
+class ClienteResponse(ClienteBase):
+    id: int
 
-### ClienteResponse
+class ClienteConReparacionesResponse(ClienteResponse):
+    reparaciones: List[ReparacionResponse] = []
+```
 
-| Campo | Tipo | Obligatorio |
-|---|---|---|
-| `id` | int | Sí |
-| `nombre` | str | Sí |
-| `telefono` | str | Sí |
-| `cedula` | str | Sí |
-| `correo` | str | No |
+## 5.2 Esquemas de Reparación
 
-## 5.2 Reparación
+```python
+class ReparacionBase(BaseModel):
+    dispositivo: str = Field(..., min_length=2, max_length=50)
+    marca: str = Field(..., min_length=2, max_length=50)
+    modelo: str = Field(..., min_length=1, max_length=50)
+    problema_reportado: str = Field(..., min_length=3)
+    diagnostico: Optional[str] = None
+    estado: Literal["Recibido", "En diagnóstico", "En reparación", "Listo para entregar", "Entregado"] = "Recibido"
+    costo: float = Field(..., ge=0.0)
+    fecha_ingreso: str = Field(...)
+    fecha_entrega: Optional[str] = None
 
-### ReparacionCreate
+class ReparacionCreate(ReparacionBase):
+    cliente_id: int = Field(..., gt=0)
 
-Modelo utilizado para registrar una nueva reparación.
+class ReparacionUpdate(BaseModel):
+    dispositivo: Optional[str] = None
+    marca: Optional[str] = None
+    modelo: Optional[str] = None
+    problema_reportado: Optional[str] = None
+    diagnostico: Optional[str] = None
+    estado: Optional[Literal["Recibido", "En diagnóstico", "En reparación", "Listo para entregar", "Entregado"]] = None
+    costo: Optional[float] = Field(None, ge=0.0)
+    fecha_entrega: Optional[str] = None
 
-| Campo | Tipo | Obligatorio | Validación |
-|---|---|---|---|
-| `cliente_id` | int | Sí | El cliente debe existir |
-| `dispositivo` | str | Sí | No puede estar vacío |
-| `marca` | str | Sí | No puede estar vacío |
-| `modelo` | str | Sí | No puede estar vacío |
-| `problema_reportado` | str | Sí | Debe describir el problema informado |
-| `diagnostico` | str | No | Puede estar vacío inicialmente |
-| `estado` | str | Sí | Debe corresponder a un estado permitido |
-| `costo` | float | Sí | Debe ser mayor o igual a cero |
-| `fecha_ingreso` | str | Sí | Fecha de recepción del dispositivo |
-| `fecha_entrega` | str | No | Puede estar vacía mientras la reparación esté pendiente |
+class ReparacionResponse(ReparacionBase):
+    id: int
+    cliente_id: int
+```
 
-### ReparacionResponse
+## 5.3 Esquemas de Usuario y Autenticación
 
-| Campo | Tipo | Obligatorio |
-|---|---|---|
-| `id` | int | Sí |
-| `cliente_id` | int | Sí |
-| `dispositivo` | str | Sí |
-| `marca` | str | Sí |
-| `modelo` | str | Sí |
-| `problema_reportado` | str | Sí |
-| `diagnostico` | str | No |
-| `estado` | str | Sí |
-| `costo` | float | Sí |
-| `fecha_ingreso` | str | Sí |
-| `fecha_entrega` | str | No |
+```python
+class UsuarioRegistro(BaseModel):
+    nombre: str = Field(..., min_length=2, max_length=100)
+    correo: EmailStr
+    password: str = Field(..., min_length=6)
+    rol: Literal["admin", "tecnico"] = "tecnico"
 
-### Estados permitidos para una reparación
+class UsuarioLogin(BaseModel):
+    correo: EmailStr
+    password: str
 
-- `Recibido`
-- `En diagnóstico`
-- `En reparación`
-- `Listo para entregar`
-- `Entregado`
+class UsuarioResponse(BaseModel):
+    id: int
+    nombre: str
+    correo: EmailStr
+    rol: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    usuario: UsuarioResponse
+```
